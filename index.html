@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Valentine</title>
+
+    <style>
+      :root {
+        --bg1: #f7b6c8;
+        --bg2: #f3c7d8;
+        --card: #ffffffd8;
+        --text: #111;
+        --muted: #444;
+        --yes1: #d84a4a;
+        --yes2: #b51f2f;
+        --no: #e9e9ef;
+        --shadow: 0 18px 50px rgba(0, 0, 0, 0.18);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Arial,
+          "Apple Color Emoji",
+          "Segoe UI Emoji";
+        color: var(--text);
+        background:
+          radial-gradient(1200px 600px at 20% 10%, #ffd1df 0%, transparent 55%),
+          radial-gradient(900px 700px at 90% 20%, #ffc0d7 0%, transparent 50%),
+          linear-gradient(135deg, var(--bg1), var(--bg2));
+        padding: 24px;
+      }
+
+      .card {
+        width: min(980px, 92vw);
+        background: var(--card);
+        border-radius: 22px;
+        box-shadow: var(--shadow);
+        padding: clamp(18px, 3vw, 34px);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .title {
+        font-weight: 900;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        font-size: clamp(26px, 4.6vw, 60px);
+        margin: 8px 0 22px;
+      }
+      .hearts {
+        margin-left: 10px;
+        font-size: 0.9em;
+        vertical-align: middle;
+      }
+
+      /* Zone de jeu des boutons */
+      .buttons-area {
+        margin: 16px auto 0;
+        width: min(560px, 92%);
+        height: 140px;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        touch-action: manipulation;
+      }
+
+      /* Boutons (on force non-stretch même si un CSS externe met width:100%) */
+      button {
+        border: 0;
+        border-radius: 12px;
+        font-weight: 900;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.15);
+        transition:
+          transform 0.12s ease,
+          filter 0.12s ease;
+        white-space: nowrap;
+
+        width: auto !important;
+        flex: 0 0 auto !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+
+      .yes {
+        background: linear-gradient(135deg, var(--yes1), var(--yes2));
+        color: #fff;
+        padding: 14px 38px;
+        font-size: 16px;
+        min-width: 130px;
+      }
+      .yes:hover {
+        filter: brightness(1.06);
+      }
+
+      .no {
+        background: var(--no);
+        color: #222;
+        border: 1px solid rgba(0, 0, 0, 0.15);
+        box-shadow: 0 10px 22px rgba(0, 0, 0, 0.1);
+
+        position: absolute; /* important pour le déplacer */
+        left: 0; /* sera écrasé par JS */
+        top: 0; /* sera écrasé par JS */
+
+        width: 180px !important;
+        padding: 12px 22px;
+        font-size: 14px;
+      }
+      .no:hover {
+        filter: brightness(0.98);
+      }
+
+      /* écran YAY */
+      .yay {
+        display: grid;
+        gap: 14px;
+        justify-items: center;
+        padding: 10px 0 6px;
+      }
+      .yay h1 {
+        margin: 6px 0 0;
+        font-size: clamp(34px, 6vw, 66px);
+        letter-spacing: -0.02em;
+      }
+      .yay p {
+        margin: 0;
+        color: var(--muted);
+        font-size: clamp(16px, 2.2vw, 22px);
+      }
+      .gif {
+        width: min(520px, 92%);
+        aspect-ratio: 16 / 9;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+        background: #00000010;
+      }
+      .gif img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .love {
+        margin-top: 6px;
+        font-weight: 800;
+        color: #222;
+      }
+
+      /* Mobile: on évite une zone trop petite */
+      @media (max-width: 480px) {
+        .buttons-area {
+          height: 170px;
+        }
+        .no {
+          width: 160px !important;
+        }
+        .yes {
+          min-width: 120px;
+          padding: 14px 30px;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <main class="card" id="app"></main>
+
+    <script>
+      // prénom via URL: index.html?name=Juliette
+      const params = new URLSearchParams(location.search);
+      const name = (params.get("name") || "Juliette").trim();
+
+      const app = document.getElementById("app");
+
+      function escapeHtml(str) {
+        return str.replace(
+          /[&<>"']/g,
+          (m) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#039;",
+            })[m],
+        );
+      }
+
+      function renderQuestion() {
+        app.innerHTML = `
+        <div class="title">
+          ${escapeHtml(name)},<br/>
+          ¿te gustaría ser mi San Valentín?
+          <span class="hearts">💞</span>
+        </div>
+
+        <div class="buttons-area" id="arena">
+          <button class="yes" id="yesBtn" type="button">YES</button>
+          <button class="no" id="noBtn" type="button" aria-label="No">NO</button>
+        </div>
+      `;
+
+        const arena = document.getElementById("arena");
+        const noBtn = document.getElementById("noBtn");
+        const yesBtn = document.getElementById("yesBtn");
+
+        // utilitaires rectangles
+        function intersects(a, b) {
+          return !(
+            a.x + a.w < b.x ||
+            a.x > b.x + b.w ||
+            a.y + a.h < b.y ||
+            a.y > b.y + b.h
+          );
+        }
+        function expand(r, pad) {
+          return {
+            x: r.x - pad,
+            y: r.y - pad,
+            w: r.w + pad * 2,
+            h: r.h + pad * 2,
+          };
+        }
+
+        // place le bouton NO en px, en neutralisant tout conflit de positioning
+        function placeNoPx(x, y) {
+          noBtn.style.right = "auto";
+          noBtn.style.bottom = "auto";
+          noBtn.style.left = `${x}px`;
+          noBtn.style.top = `${y}px`;
+        }
+
+        // déplacement aléatoire "partout" + évite la zone du YES
+        function randomMove() {
+          const rect = arena.getBoundingClientRect();
+          const bw = noBtn.offsetWidth;
+          const bh = noBtn.offsetHeight;
+
+          const margin = 10;
+          const maxX = Math.max(0, rect.width - bw - margin * 2);
+          const maxY = Math.max(0, rect.height - bh - margin * 2);
+
+          const yesRect = yesBtn.getBoundingClientRect();
+          const yesLocal = {
+            x: yesRect.left - rect.left,
+            y: yesRect.top - rect.top,
+            w: yesRect.width,
+            h: yesRect.height,
+          };
+          const forbidden = expand(yesLocal, 18);
+
+          for (let i = 0; i < 40; i++) {
+            const x = margin + Math.random() * maxX;
+            const y = margin + Math.random() * maxY;
+            const candidate = { x, y, w: bw, h: bh };
+            if (!intersects(candidate, forbidden)) {
+              placeNoPx(x, y);
+              return;
+            }
+          }
+          // fallback
+          placeNoPx(
+            margin + Math.random() * maxX,
+            margin + Math.random() * maxY,
+          );
+        }
+
+        // Position de départ (à droite comme ton screenshot)
+        // On attend un tick pour avoir les tailles exactes
+        requestAnimationFrame(() => {
+          const rect = arena.getBoundingClientRect();
+          const bw = noBtn.offsetWidth;
+          placeNoPx(Math.max(10, rect.width - bw - 24), 48);
+        });
+
+        // Desktop + Mobile (pointer events couvrent souris + tactile)
+        noBtn.addEventListener("pointerenter", (e) => {
+          e.preventDefault();
+          randomMove();
+        });
+
+        // Sur smartphone: dès qu'on tente de toucher (avant click)
+        noBtn.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          randomMove();
+        });
+
+        // Si malgré tout un click arrive
+        noBtn.addEventListener("click", (e) => {
+          e.preventDefault();
+          randomMove();
+        });
+
+        // Si on change d’orientation / resize, on replace NO dans l'arène
+        window.addEventListener("resize", () => {
+          requestAnimationFrame(() => {
+            const rect = arena.getBoundingClientRect();
+            const bw = noBtn.offsetWidth;
+            const bh = noBtn.offsetHeight;
+            placeNoPx(
+              Math.min(
+                Math.max(10, rect.width - bw - 24),
+                rect.width - bw - 10,
+              ),
+              Math.min(48, rect.height - bh - 10),
+            );
+          });
+        });
+
+        yesBtn.addEventListener("click", renderYay);
+      }
+
+      function renderYay() {
+        app.innerHTML = `
+    <div class="yay">
+      <h1>💖 YAY!!! 💖</h1>
+      <p>🔥 Meilleur choix de ta journée 🔥</p>
+
+      <div class="gif">
+        <iframe
+          src="https://giphy.com/embed/MOWPkhRAUbR7i"
+          width="100%"
+          height="100%"
+          style="border:0; display:block;"
+          allowfullscreen
+          title="Giphy Minions"
+        ></iframe>
+      </div>
+
+      <div class="love">Validation confirmée. ✅💖</div>
+    </div>
+  `;
+      }
+
+      renderQuestion();
+    </script>
+  </body>
+</html>
